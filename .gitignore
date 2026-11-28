@@ -1,6 +1,8 @@
 .venv/
 __pycache__/
 *.pyc
-stolen_logs.jsonl*
-run.log
+tmx.db
+tmx.db-journal
+received/
+*.log
 .openhands/

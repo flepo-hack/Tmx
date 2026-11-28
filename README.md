@@ -21,6 +21,7 @@ kuuntele mitään. Palvelin ei koskaan yhdistä implanttiin.
 | `termux/install.sh` | Asennus Termuxiin (python, wake-lock, boot-skripti) |
 | `termux/uninstall.sh` | Pysäytys ja poisto käynnistyksestä |
 | `tmx.db`, `received/` | Syntyvät ajossa, eivät versioinnissa |
+| `Korjaa.py` | Alkuperäinen yksitiedostoversio, säilytetty sellaisenaan; ei ylläpidossa |
 
 ## Palvelin
 

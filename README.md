@@ -49,8 +49,8 @@ istunnot (vihreä piste = polling käynnissä), oikealla pääte. Komennot:
 | `!info` | laitetiedot, levy, uptime |
 | `exit` | implantti sammuu |
 
-Tiedostolinkit ilmestyvät tulosteen alle. `kalastusloki`-nappi näyttää
-lomakesivun lähetykset.
+Tiedostolinkit ilmestyvät tulosteen alle. `kalastusloki` näyttää lomakkeen
+lähetykset, `osumaloki` IP-linkin osumat.
 
 ### Asetukset
 
@@ -61,6 +61,11 @@ lomakesivun lähetykset.
 | `C2_OPERATOR_TOKEN` | generoitu | konsolin ja operaattori-API:n avain |
 | `C2_BOOTSTRAP_KEY` | generoitu | avain, jolla implantti rekisteröityy |
 | `C2_DB`, `C2_FILES` | `tmx.db`, `received` | tietokanta ja vastaanotetut tiedostot |
+| `GEO_LOOKUP` | `0` | `1` = rikastaa osumat kaupunki/ASN-tiedoilla |
+| `GEO_URL` | `https://ipapi.co/{ip}/json/` | käytettävä geopalvelu |
+| `GEO_ALLOW_PRIVATE` | `0` | `1` = hae myös yksityiset osoitteet (labra) |
+| `GEO_TTL` | `3600` | geotuloksen välimuistin ikä sekunteina |
+| `TRUST_PROXY` | `0` | `1` = asiakkaan IP `X-Forwarded-For`-otsakkeesta |
 | `POLL_TIMEOUT` | `25` | long-pollin enimmäiskesto sekunteina |
 | `STALE_AFTER` | `90` | kuinka kauan istunto lasketaan eläväksi |
 
@@ -101,6 +106,24 @@ akun optimointi.
 bash termux/uninstall.sh      # pysäytys + pois käynnistyksestä
 ```
 
+## IP-linkki (osumaloki)
+
+Phish-portissa on erillinen linkki, joka kirjaa käynnin ilman lomaketta:
+
+```bash
+curl -s -o /dev/null 'http://127.0.0.1:8081/h?c=kampanja1'      # 1x1 GIF
+curl -s 'http://127.0.0.1:8081/h?c=kampanja1&html=1'            # pieni sivu
+```
+
+`/p.gif` on sama käsittelijä, jos kuva upotetaan sivulle. Kirjaus sisältää
+aikaleiman, IP:n, user-agentin, refererin ja `c`-tunnisteen. `GEO_LOOKUP=1`
+lisää kaupungin, maan, operaattorin ja ASN:n; tulos välimuistitetaan
+IP-kohtaisesti.
+
+Geo-haku lähettää kävijän IP-osoitteen kolmannelle osapuolelle (oletuksena
+ipapi.co). Pidä se pois päältä, jos se ei ole hyväksyttävää. Yksityisiä ja
+paikallisia osoitteita ei haeta ilman `GEO_ALLOW_PRIVATE=1`.
+
 ## API
 
 Kaikki implantin kutsut: `Authorization: Bearer <session-token>` ja
@@ -119,6 +142,8 @@ Kaikki implantin kutsut: `Authorization: Bearer <session-token>` ja
 | `GET /api/results?session=&after=` | operaattori | tulokset id:n jälkeen |
 | `GET /api/files?session=` | operaattori | tiedostolista |
 | `GET /api/phish` | operaattori | lomakesivun lähetykset |
+| `GET /h`, `GET /p.gif` | kuka tahansa | IP-linkin osuma (phish-portti) |
+| `GET /api/hits` | operaattori | osumaloki + geo |
 
 Komennot ovat tyyppiä `shell`, `get`, `put`, `info`, `sleep`, `exit`. Jono on
 istuntokohtainen ja peräkkäinen: yksi komento kerrallaan per laite, ja
@@ -155,6 +180,10 @@ sqlite3 tmx.db 'select ts, ip, username, password from phish'
   Play Protect estää tuntemattomat asennukset oletuksena, ja Android 13+
   estää sivulatauksesta asennettujen sovellusten lisäasetukset. Lomake
   tallentaa vain sen, mitä käyttäjä siihen kirjoittaa.
+- IP-osoite antaa kaupungin tarkkuudella sijainnin (usein 50–500 km pielessä,
+  operaattorin solmu), operaattorin ja ASN:n. Ei nimeä, osoitetta, puhelinnumeroa
+  eikä pääsyä laitteeseen. Mobiiliverkossa CGNAT jakaa saman osoitteen tuhansille
+  käyttäjille, jolloin sijainti on operaattorin yhdyskäytävä.
 - Ei TLS:ää eikä salattua tietokantaa. Jos palvelin on muussa kuin omassa
   verkossa, laita eteen TLS-pääte (esim. Caddy tai `cloudflared tunnel`) ja
   pidä `C2_BIND`/`PHISH_BIND` loopbackissa.
